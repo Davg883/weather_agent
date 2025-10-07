@@ -1,32 +1,27 @@
-# file: api/index.py (DEBUGGING VERSION)
+# file: api/index.py (FINAL WORKAROUND VERSION)
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from pydantic import BaseModel
+from tools import scrape_website_content, enhance_with_isabella_voice
 
 app = FastAPI()
 
+# We have removed all the security code because the {f} Function tool cannot send it.
+
+# This is the ONLY endpoint now.
 class ScrapeRequest(BaseModel):
     url: str
 
 @app.post("/api/invoke")
-async def invoke_isabella_agent(request: Request, body: ScrapeRequest):
+async def invoke_isabella_agent(request: ScrapeRequest):
     """
-    This is a temporary endpoint to debug incoming requests.
-    It will log the headers and body it receives.
+    The real endpoint that does the scraping and enhancing work.
+    This is now a public, unsecured endpoint for the Agent Builder to use.
     """
-    
-    # --- THIS IS THE DETECTIVE CODE ---
-    print("--- NEW INCOMING REQUEST ---")
-    print("Headers:")
-    # Print all the headers that the Agent Builder is sending
-    for name, value in request.headers.items():
-        print(f"  {name}: {value}")
-    
-    print("\nBody:")
-    # Print the body that the Agent Builder is sending
-    print(f"  {body.dict()}")
-    print("--------------------------")
-    # --- END DETECTIVE CODE ---
-
-    # We will just return a simple success message for now
-    return {"status": "Request received and logged successfully."}    
+    raw_text = scrape_website_content(request.url)
+    if raw_text.startswith("Error:"):
+        return {"error": raw_text}
+    enhanced_text = enhance_with_isabella_voice(raw_text)
+    if enhanced_text.startswith("Error:"):
+        return {"error": enhanced_text}
+    return {"enhanced_content": enhanced_text}
