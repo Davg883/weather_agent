@@ -1,37 +1,32 @@
-# file: api/index.py
+# file: api/index.py (DEBUGGING VERSION)
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from pydantic import BaseModel
-from langchain_openai import ChatOpenAI
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain_core.prompts import ChatPromptTemplate
 
-# Import the "superpower" you just created
-from tools import get_current_weather
-
-# 1. Initialize the web application
 app = FastAPI()
 
-# 2. Set up your Agent (The "Head Chef")
-llm = ChatOpenAI(model="gpt-4o")
-tools = [get_current_weather]
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are a helpful assistant."),
-    ("human", "{input}"),
-    ("placeholder", "{agent_scratchpad}"),
-])
-agent = create_tool_calling_agent(llm, tools, prompt)
-agent_executor = AgentExecutor(agent=agent, tools=tools, verbose=True)
+class ScrapeRequest(BaseModel):
+    url: str
 
-# 3. Define the input format for your API
-class UserRequest(BaseModel):
-    message: str
-
-# 4. Create the API endpoint that the outside world will call
 @app.post("/api/invoke")
-async def invoke_agent(request: UserRequest):
+async def invoke_isabella_agent(request: Request, body: ScrapeRequest):
     """
-    This endpoint is the public "front door" to your agent.
+    This is a temporary endpoint to debug incoming requests.
+    It will log the headers and body it receives.
     """
-    response = await agent_executor.ainvoke({"input": request.message})
-    return {"response": response['output']}
+    
+    # --- THIS IS THE DETECTIVE CODE ---
+    print("--- NEW INCOMING REQUEST ---")
+    print("Headers:")
+    # Print all the headers that the Agent Builder is sending
+    for name, value in request.headers.items():
+        print(f"  {name}: {value}")
+    
+    print("\nBody:")
+    # Print the body that the Agent Builder is sending
+    print(f"  {body.dict()}")
+    print("--------------------------")
+    # --- END DETECTIVE CODE ---
+
+    # We will just return a simple success message for now
+    return {"status": "Request received and logged successfully."}    
